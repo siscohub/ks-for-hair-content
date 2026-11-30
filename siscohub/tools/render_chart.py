@@ -6,7 +6,7 @@ spec:   {"story": {"kicker","title","body","cta","chart": "<concept>", "legend":
 Every concept numbers its key candles (gold 1/2/3 on the chart) and a legend under the chart
 names each numbered candle and what it does. "legend" in the spec overrides the default text
 (one short line per number, ~34 chars max).
-concepts: fvg, fvg_bear, choch, bos, order_block, liquidity_sweep, liquidity_sweep_high,
+concepts: fvg, fvg_bear, choch, bos, order_block, order_block_bear, liquidity_sweep, liquidity_sweep_high,
           support_resistance, engulfing, pin_bar,
           candle patterns: hammer, inverted_hammer, doji, morning_star, harami_bull, tweezer_bottom,
           three_white_soldiers, marubozu_bull, shooting_star, hanging_man, evening_star,
@@ -85,6 +85,11 @@ CONCEPTS["order_block"] = dict(candles=_ob, ann=[
     ("rect", 5, 19.6, 38, 46, BLUE, "Order Block – أوردر بلوك"),
     ("arrow", 13, 44, "رجوع للبلوك")])
 
+# Bearish order block (owner, 30 Nov 2026: more order-block reels): mirror of the bullish one.
+CONCEPTS["order_block_bear"] = dict(candles=mirror(_ob), ann=[
+    ("rect", 5, 19.6, 54, 62, BLUE, "Order Block"),
+    ("arrow_dn", 13, 56, "رجوع للبلوك")])
+
 # Liquidity sweep of equal lows: wick below, close back above, then rally.
 _ls = [C(60, 55), C(55, 50), C(50, 46, l=40), C(46, 52), C(52, 56), C(56, 51),
        C(51, 45, l=40.3), C(45, 50), C(50, 54), C(54, 49), C(49, 44),
@@ -122,6 +127,7 @@ CONCEPTS["pin_bar"] = dict(candles=_pin, ann=[
 CONCEPTS["choch"]["ann"] += [("mark_dn", 9, 38, "1"), ("mark", 14, 72, "2")]
 CONCEPTS["bos"]["ann"] += [("mark", 6, 54, "1"), ("mark", 11, 64, "2")]
 CONCEPTS["order_block"]["ann"] += [("mark", 5, 47, "1"), ("mark", 6, 54, "2"), ("mark", 13, 54, "3")]
+CONCEPTS["order_block_bear"]["ann"] += [("mark_dn", 5, 53, "1"), ("mark_dn", 6, 45, "2"), ("mark_dn", 13, 45, "3")]
 CONCEPTS["liquidity_sweep"]["ann"] += [("mark", 6, 53, "1"), ("mark", 11, 48, "2"), ("mark", 12, 57, "3")]
 CONCEPTS["liquidity_sweep_high"]["ann"] += [("mark", 6, 59.7, "1"), ("mark_dn", 11, 47, "2"), ("mark_dn", 12, 41, "3")]
 CONCEPTS["support_resistance"]["ann"] += [("mark_dn", 2, 54, "1"), ("mark", 5, 49, "2")]
@@ -142,6 +148,9 @@ LEGEND = {
     "order_block": ["آخر شمعة هابطة قبل الصعود = البلوك",
                     "شمعة الاندفاع: بتبيّن قوة الحركة",
                     "رجوع السعر لمنطقة البلوك"],
+    "order_block_bear": ["آخر شمعة صاعدة قبل الهبوط = البلوك",
+                         "شمعة الاندفاع: بتبيّن قوة البيع",
+                         "رجوع السعر لمنطقة البلوك"],
     "liquidity_sweep": ["قيعان متساوية: تحتها أوامر ستوب",
                         "شمعة السحب: ذيل تحت وتسكير فوق",
                         "شمعة الارتداد بعد السحب"],
