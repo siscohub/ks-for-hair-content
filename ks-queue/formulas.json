@@ -47,7 +47,8 @@
       "base": "7 (mit Gelbstich)",
       "swatch": "#A89B85",
       "photo": null,
-      "posted": false
+      "posted": true,
+      "posted_on": "2026-12-01"
     },
     {
       "name": "Honigblond",
