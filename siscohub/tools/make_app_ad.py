@@ -20,7 +20,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 FD = ROOT / "tools/node_modules/@fontsource/cairo/files"
 LOGO = ROOT / "tools/assets/sisco_logo.jpg"
-MUSIC = sorted((ROOT / "tools/assets/music").glob("sisco*.m4a"))
+MUSIC = sorted((ROOT / "tools/assets/music").glob("ad_sisco*.m4a"))  # own ad track (owner asked for different music, 4 Dec 2026)
 W, H, FPS, T_END = 1080, 1920, 30, 14.5
 INK = (15, 36, 51); SUB = (84, 104, 122); TEAL = (22, 170, 154); BLUE = (59, 111, 216)
 GREEN = (31, 181, 122); RED = (229, 72, 77); GOLD = (214, 160, 40); WHITE = (255, 255, 255)
@@ -226,7 +226,7 @@ def main(out):
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"]
     if MUSIC:
         cmd += ["-stream_loop", "-1", "-i", str(random.choice(MUSIC)), "-filter_complex",
-                f"[1:a]atrim=0:{T_END},volume=0.8,afade=t=in:d=0.4,afade=t=out:st={T_END - 1.2}:d=1.2[a]", "-map", "0:v", "-map", "[a]"]
+                f"[1:a]atrim=0:{T_END},volume=1.0,afade=t=in:d=0.2,afade=t=out:st={T_END - 1.2}:d=1.2[a]", "-map", "0:v", "-map", "[a]"]
     cmd += ["-t", str(T_END), "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", out]
     pr = subprocess.Popen(cmd, stdin=subprocess.PIPE)
