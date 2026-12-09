@@ -4,8 +4,10 @@ spec: {"post": {...}, "story": {...}}  each optional. Fields:
   kicker, title (CAPS serif headline), script (handwritten accent line), body (lines, \n), cta (story),
   footer (post), swatch ("#hex" -> hair-strand colour sample), swatch_label, rows ([[label, value], ...] for formula cards)
 HIDE_BODY=1 hides everything below the headline (for reel reveal).
+Top-level "theme": "xmas" adds the Christmas look (pine garland with baubles + snow, red/green accents)
+while keeping the brand cream background, logo and fonts (owner's request 9 Dec 2026).
 """
-import json, sys, pathlib, html, os
+import json, sys, pathlib, html, os, math, random
 from playwright.sync_api import sync_playwright
 
 T = pathlib.Path(__file__).resolve().parent
@@ -48,6 +50,52 @@ body{width:var(--w);height:var(--h);overflow:hidden;position:relative;font-famil
 .small{font-size:20px;letter-spacing:4px;color:#7A6455;margin-top:6px}
 """
 
+XMAS_CSS = """
+.title{color:#8E1B1B}.script,.heart{color:#2F5D3A}.kicker{color:#2F5D3A}.orn{color:#B8892E}
+.rule{color:#8E1B1B}.rule:before,.rule:after{background:#B8892E}.frame{border-color:#B8892E}
+.cta{background:#8E1B1B;color:#FFF6EA;box-shadow:0 8px 22px rgba(142,27,27,.35)}
+.foot{color:#2F5D3A}.panel{border-color:#C9A15A}
+.deco{position:absolute;inset:0;pointer-events:none;z-index:0}.wrap{z-index:1;bottom:190px}
+"""
+
+
+def garland(w, h, seed=7):
+    """Inline SVG: pine garland across the top corners + bottom, baubles, berries, snow."""
+    r = random.Random(seed)
+    g = []
+    def branch(cx, cy, length, ang, scale=1.0):
+        for i in range(int(length / 6)):
+            t = i / (length / 6)
+            x = cx + math.cos(ang) * length * t; y = cy + math.sin(ang) * length * t
+            for side in (-1, 1):
+                a = ang + side * (0.9 + r.uniform(-.2, .2))
+                L = (26 + r.uniform(-6, 6)) * scale * (1 - .45 * t)
+                col = r.choice(["#1F4D2E", "#24593A", "#2E6B45", "#173D24"])
+                g.append(f"<line x1='{x:.1f}' y1='{y:.1f}' x2='{x+math.cos(a)*L:.1f}' y2='{y+math.sin(a)*L:.1f}' stroke='{col}' stroke-width='{3.2*scale:.1f}' stroke-linecap='round'/>")
+    def bauble(x, y, rad, col):
+        g.append(f"<line x1='{x}' y1='{y-rad-22}' x2='{x}' y2='{y-rad}' stroke='#B8892E' stroke-width='2'/>")
+        g.append(f"<rect x='{x-7}' y='{y-rad-6}' width='14' height='9' rx='2' fill='#C9A15A'/>")
+        g.append(f"<circle cx='{x}' cy='{y}' r='{rad}' fill='{col}'/>")
+        g.append(f"<circle cx='{x-rad*.35}' cy='{y-rad*.35}' r='{rad*.28}' fill='white' opacity='.45'/>")
+    def berries(x, y):
+        for dx, dy in ((0, 0), (10, 6), (-8, 8)):
+            g.append(f"<circle cx='{x+dx}' cy='{y+dy}' r='7' fill='#B3202A'/><circle cx='{x+dx-2}' cy='{y+dy-2}' r='2' fill='white' opacity='.6'/>")
+    # top-left and top-right corner swags
+    for k in range(5):
+        branch(-10, 20 + k * 22, 300 - k * 30, 0.18 + k * .12)
+        branch(w + 10, 20 + k * 22, 300 - k * 30, math.pi - 0.18 - k * .12)
+    # bottom garland across
+    for k in range(int(w / 120) + 2):
+        branch(k * 120 - 40, h + 10, 120, -1.2 + r.uniform(-.25, .25), .9)
+        branch(k * 120 + 20, h + 10, 105, -1.9 + r.uniform(-.25, .25), .9)
+    bauble(150, 120, 26, "#B3202A"); bauble(250, 70, 18, "#C9A15A"); berries(70, 150)
+    bauble(w - 150, 120, 26, "#B3202A"); bauble(w - 250, 70, 18, "#C9A15A"); berries(w - 80, 150)
+    for x in range(90, w, 190):
+        bauble(x + r.randint(-20, 20), h - 70 + r.randint(-8, 8), r.choice([18, 22]), r.choice(["#B3202A", "#C9A15A", "#8E1B1B"]))
+    snow = "".join(f"<circle cx='{r.uniform(0,w):.0f}' cy='{r.uniform(0,h):.0f}' r='{r.uniform(1.5,4.5):.1f}' fill='{r.choice(['#FFFFFF','#E9D3A6'])}' opacity='{r.uniform(.35,.85):.2f}'/>" for _ in range(int(w*h/9000)))
+    return f"<svg class=deco viewBox='0 0 {w} {h}' width='{w}' height='{h}'>{snow}{''.join(g)}</svg>"
+
+
 FIT_JS = "<script>document.querySelectorAll('.title').forEach(t=>{let f=parseFloat(getComputedStyle(t).fontSize);while(t.scrollWidth>t.parentElement.clientWidth&&f>40){f-=2;t.style.fontSize=f+'px'}})</script>"
 
 def e(s): return html.escape(s or "")
@@ -74,18 +122,21 @@ def block(d, story):
     out += "</div>"
     return out
 
-def page(w, h, v, inner):
+def page(w, h, v, inner, theme=None):
     style = ";".join(f"--{k}:{x}" for k, x in v.items())
-    return f"<html><head><meta charset=utf-8><style>{CSS}{HIDE}</style></head><body style='--w:{w}px;--h:{h}px;{style}'><div class=frame></div><div class=wrap>{inner}</div>{FIT_JS}</body></html>"
+    xm = theme == "xmas"
+    extra = XMAS_CSS if xm else ""
+    deco = garland(w, h) if xm else ""
+    return f"<html><head><meta charset=utf-8><style>{CSS}{extra}{HIDE}</style></head><body style='--w:{w}px;--h:{h}px;{style}'>{deco}<div class=frame></div><div class=wrap>{inner}</div>{FIT_JS}</body></html>"
 
 def main(spec, out):
     s = json.loads(pathlib.Path(spec).read_text(encoding="utf-8"))
     out = pathlib.Path(out).resolve(); out.mkdir(parents=True, exist_ok=True)
     jobs = []
     if s.get("post"):
-        jobs.append(("post", 1080, 1350, page(1080, 1350, {"lw": "300px", "gap": "18px", "ts": "88px", "ss": "70px", "bs": "34px", "sw": "170px", "vs": "38px", "ns": "20px"}, block(s["post"], False))))
+        jobs.append(("post", 1080, 1350, page(1080, 1350, {"lw": "300px", "gap": "18px", "ts": "88px", "ss": "70px", "bs": "34px", "sw": "170px", "vs": "38px", "ns": "20px"}, block(s["post"], False), s.get("theme"))))
     if s.get("story"):
-        jobs.append(("story", 1080, 1920, page(1080, 1920, {"lw": "360px", "gap": "70px", "ts": "110px", "ss": "92px", "bs": "42px", "sw": "250px", "vs": "54px", "ns": "26px", "rg": "26px"}, block(s["story"], True))))
+        jobs.append(("story", 1080, 1920, page(1080, 1920, {"lw": "360px", "gap": "70px", "ts": "110px", "ss": "92px", "bs": "42px", "sw": "250px", "vs": "54px", "ns": "26px", "rg": "26px"}, block(s["story"], True), s.get("theme"))))
     with sync_playwright() as pw:
         b = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--allow-file-access-from-files"])
         for name, w, h, doc in jobs:
