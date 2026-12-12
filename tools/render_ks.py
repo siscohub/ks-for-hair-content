@@ -4,7 +4,7 @@ spec: {"post": {...}, "story": {...}}  each optional. Fields:
   kicker, title (CAPS serif headline), script (handwritten accent line), body (lines, \n), cta (story),
   footer (post), swatch ("#hex" -> hair-strand colour sample), swatch_label, rows ([[label, value], ...] for formula cards)
 HIDE_BODY=1 hides everything below the headline (for reel reveal).
-Top-level "theme": "xmas" (emerald) or "xmas_red" (burgundy): luxe Christmas look — dark festive background,
+Top-level "theme": "xmas" (emerald), "xmas_red" (burgundy), "xmas_snow" (winter white), "xmas_lights" (fairy lights) or "xmas_gift" (red gift wrap): luxe Christmas look — dark festive background,
 gold logo and gold headline, hanging baubles, bokeh lights, snow (owner's request 9 Dec 2026).
 """
 import json, sys, pathlib, html, os, math, random
@@ -101,6 +101,113 @@ def garland(w, h, seed=7):
     return f"<svg class=deco viewBox='0 0 {w} {h}' width='{w}' height='{h}'>{''.join(g)}</svg>"
 
 
+# ---- more Christmas looks (owner asked for a different design, 12 Dec 2026) ----
+LOGO_WHITE = (T / "assets/ks_logo_white.png").as_uri()
+LOGO_NAVY = (T / "assets/ks_logo_navy.png").as_uri()
+_BASE_X = ".deco{position:absolute;inset:0;pointer-events:none;z-index:0}.wrap{z-index:1}"
+
+
+def _snowflake(x, y, s, col, op, rot):
+    arms = []
+    for i in range(6):
+        a = rot + i * 60
+        arms.append(f"<g transform='rotate({a:.0f} {x:.0f} {y:.0f})'>"
+                    f"<line x1='{x}' y1='{y}' x2='{x}' y2='{y - s}' />"
+                    f"<line x1='{x}' y1='{y - s*.55:.1f}' x2='{x - s*.22:.1f}' y2='{y - s*.75:.1f}' />"
+                    f"<line x1='{x}' y1='{y - s*.55:.1f}' x2='{x + s*.22:.1f}' y2='{y - s*.75:.1f}' />"
+                    f"<line x1='{x}' y1='{y - s*.3:.1f}' x2='{x - s*.14:.1f}' y2='{y - s*.42:.1f}' />"
+                    f"<line x1='{x}' y1='{y - s*.3:.1f}' x2='{x + s*.14:.1f}' y2='{y - s*.42:.1f}' /></g>")
+    return f"<g stroke='{col}' stroke-width='{max(2, s/22):.1f}' stroke-linecap='round' opacity='{op}'>{''.join(arms)}</g>"
+
+
+def deco_snow(w, h, seed=3):
+    r = random.Random(seed); g = []
+    for x, y, s in ((90, 120, 90), (w - 110, 160, 120), (70, h - 160, 110), (w - 90, h - 120, 80), (w * .5, 40, 40)):
+        g.append(_snowflake(x, y, s, "#9DB8D2", .55, r.randint(0, 30)))
+    for _ in range(int(w * h / 26000)):
+        x, y = r.uniform(0, w), r.uniform(0, h)
+        if 150 < x < w - 150 and 260 < y < h - 260 and r.random() < .7:
+            continue
+        g.append(_snowflake(round(x), round(y), r.uniform(10, 22), "#B8CDE0", round(r.uniform(.35, .7), 2), r.randint(0, 60)))
+    for _ in range(int(w * h / 9000)):
+        g.append(f"<circle cx='{r.uniform(0,w):.0f}' cy='{r.uniform(0,h):.0f}' r='{r.uniform(1.5,4):.1f}' fill='#FFFFFF' opacity='{r.uniform(.5,.95):.2f}'/>")
+    return f"<svg class=deco viewBox='0 0 {w} {h}' width='{w}' height='{h}'>{''.join(g)}</svg>"
+
+
+def deco_lights(w, h, seed=5):
+    r = random.Random(seed)
+    g = ["<defs><filter id=gl x='-200%' y='-200%' width='500%' height='500%'><feGaussianBlur stdDeviation='9'/></filter>"
+         "<filter id=bk x='-100%' y='-100%' width='300%' height='300%'><feGaussianBlur stdDeviation='22'/></filter></defs>"]
+    for _ in range(int(w * h / 70000)):
+        g.append(f"<circle cx='{r.uniform(0,w):.0f}' cy='{r.uniform(0,h):.0f}' r='{r.uniform(25,70):.0f}' fill='{r.choice(['#FFB347','#FFD27A','#FF8A5B'])}' opacity='{r.uniform(.06,.16):.2f}' filter='url(#bk)'/>")
+    def string(y0, sag, n):
+        pts = []
+        for i in range(n + 1):
+            t = i / n; x = -20 + (w + 40) * t; y = y0 + sag * 4 * t * (1 - t)
+            pts.append((x, y))
+        g.append("<polyline points='" + " ".join(f"{x:.0f},{y:.0f}" for x, y in pts) + "' fill='none' stroke='#3B2A1E' stroke-width='3'/>")
+        for i in range(1, n):
+            x, y = pts[i]; col = ["#FFD86B", "#FF6B5B", "#7FD6A8", "#FFB347", "#8FC7FF"][i % 5]
+            g.append(f"<circle cx='{x:.0f}' cy='{y+22:.0f}' r='26' fill='{col}' opacity='.55' filter='url(#gl)'/>")
+            g.append(f"<rect x='{x-6:.0f}' y='{y-2:.0f}' width='12' height='12' rx='2' fill='#5A4636'/>")
+            g.append(f"<ellipse cx='{x:.0f}' cy='{y+22:.0f}' rx='10' ry='15' fill='{col}'/>")
+            g.append(f"<ellipse cx='{x-3:.0f}' cy='{y+16:.0f}' rx='3' ry='5' fill='white' opacity='.7'/>")
+    string(-10, 120, 9); string(h - 150, -60, 11)
+    return f"<svg class=deco viewBox='0 0 {w} {h}' width='{w}' height='{h}'>{''.join(g)}</svg>"
+
+
+def deco_gift(w, h, seed=9):
+    r = random.Random(seed)
+    g = ["<defs><linearGradient id=rib x1='0' x2='1'><stop offset='0' stop-color='#B8862E'/><stop offset='.5' stop-color='#F7DC8F'/><stop offset='1' stop-color='#B8862E'/></linearGradient>"
+         "<linearGradient id=ribh x1='0' x2='0' y1='0' y2='1'><stop offset='0' stop-color='#B8862E'/><stop offset='.5' stop-color='#F7DC8F'/><stop offset='1' stop-color='#B8862E'/></linearGradient>"
+         "<pattern id=dots width='46' height='46' patternUnits='userSpaceOnUse'><circle cx='23' cy='23' r='3' fill='white' opacity='.10'/></pattern></defs>",
+         f"<rect width='{w}' height='{h}' fill='url(#dots)'/>"]
+    rx = 120; ry = 120
+    g.append(f"<rect x='{rx-22}' y='0' width='44' height='{h}' fill='url(#rib)'/>")
+    g.append(f"<rect x='0' y='{ry-22}' width='{w}' height='44' fill='url(#ribh)'/>")
+    # bow at the crossing
+    for sx in (-1, 1):
+        g.append(f"<path d='M{rx},{ry} C{rx+sx*40},{ry-90} {rx+sx*120},{ry-70} {rx+sx*95},{ry-10} C{rx+sx*80},{ry+20} {rx+sx*30},{ry+10} {rx},{ry} Z' fill='url(#rib)' stroke='#9C6F22' stroke-width='2'/>")
+        g.append(f"<path d='M{rx},{ry} L{rx+sx*55},{ry+110} L{rx+sx*30},{ry+105} L{rx+sx*18},{ry+125} Z' fill='url(#ribh)' stroke='#9C6F22' stroke-width='2'/>")
+    g.append(f"<circle cx='{rx}' cy='{ry}' r='20' fill='#E8C46C' stroke='#9C6F22' stroke-width='2'/>")
+    for _ in range(16):
+        x, y = r.choice([r.uniform(30, 90), r.uniform(w - 90, w - 30)]), r.uniform(320, h - 60)
+        g.append(f"<path d='M{x:.0f},{y-12:.0f} L{x+3:.0f},{y-3:.0f} L{x+12:.0f},{y:.0f} L{x+3:.0f},{y+3:.0f} L{x:.0f},{y+12:.0f} L{x-3:.0f},{y+3:.0f} L{x-12:.0f},{y:.0f} L{x-3:.0f},{y-3:.0f} Z' fill='#FFF1C7' opacity='.85'/>")
+    return f"<svg class=deco viewBox='0 0 {w} {h}' width='{w}' height='{h}'>{''.join(g)}</svg>"
+
+
+EXTRA_THEMES = {
+    "xmas_snow": ("""
+body{color:#1E3A5F;background:linear-gradient(180deg,#FBFDFF 0%,#EAF2F9 55%,#D7E5F1 100%)}
+.frame{border:2px solid #A9C1D9}.title{color:#1E3A5F}.kicker{color:#B3202A}.script,.heart{color:#B3202A}
+.orn{color:#7E9DBD}.rule{color:#B3202A}.rule:before,.rule:after{background:#A9C1D9}
+.body{color:#2C4763}.note,.small{color:#4E6984}.foot{color:#B3202A}
+.panel{background:rgba(255,255,255,.75);border-color:#C3D5E6}.row .k{color:#B3202A}.row .v{color:#1E3A5F}
+.cta{background:#B3202A;color:#FFFFFF;box-shadow:0 10px 24px rgba(179,32,42,.28)}
+""" + _BASE_X, deco_snow, LOGO_NAVY),
+    "xmas_lights": ("""
+body{color:#F5E9D8;background:radial-gradient(ellipse at 50% 35%,#4A2E1F 0%,#2B1A12 55%,#140B07 100%)}
+.frame{border:2px solid rgba(255,210,122,.55)}
+.title{color:#FFD27A;text-shadow:0 0 18px rgba(255,190,90,.45)}.kicker{color:#FFB37A}.script,.heart{color:#FFF1DC}
+.orn{color:#FFD27A}.rule{color:#FFD27A}.rule:before,.rule:after{background:rgba(255,210,122,.6)}
+.body{color:#F3E6D3}.note,.small{color:#E2CFB6}.foot{color:#FFD27A}
+.panel{background:rgba(255,255,255,.06);border-color:rgba(255,210,122,.45)}.row .k{color:#FFB37A}.row .v{color:#FFF1DC}
+.cta{background:linear-gradient(180deg,#FFD98A,#F0A84A);color:#2B1A12;box-shadow:0 0 30px rgba(255,190,90,.35)}
+.wrap{top:190px!important;bottom:200px!important}
+""" + _BASE_X, deco_lights, LOGO_GOLD),
+    "xmas_gift": ("""
+body{color:#FFFFFF;background:radial-gradient(ellipse at 55% 35%,#D9262F 0%,#B3141E 55%,#7E0B12 100%)}
+.frame{border:2px solid rgba(247,220,143,.8)}
+.title{color:#FFFFFF;text-shadow:0 4px 0 rgba(120,10,15,.35)}.kicker{color:#F7DC8F}.script,.heart{color:#F7DC8F}
+.orn{color:#F7DC8F}.rule{color:#F7DC8F}.rule:before,.rule:after{background:rgba(247,220,143,.8)}
+.body{color:#FFF4F0}.note,.small{color:#FFE2DA}.foot{color:#F7DC8F}
+.panel{background:rgba(255,255,255,.10);border-color:rgba(247,220,143,.6)}.row .k{color:#F7DC8F}.row .v{color:#FFFFFF}
+.cta{background:#FFFFFF;color:#B3141E;box-shadow:0 10px 26px rgba(60,0,5,.35)}
+.wrap{left:200px!important;top:200px!important}
+""" + _BASE_X, deco_gift, LOGO_WHITE),
+}
+
+
 FIT_JS = "<script>document.querySelectorAll('.title').forEach(t=>{let f=parseFloat(getComputedStyle(t).fontSize);while(t.scrollWidth>t.parentElement.clientWidth&&f>40){f-=2;t.style.fontSize=f+'px'}})</script>"
 
 def e(s): return html.escape(s or "")
@@ -132,6 +239,9 @@ def page(w, h, v, inner, theme=None):
     xm = theme in XMAS_BG
     extra = XMAS_CSS if xm else ""
     deco = garland(w, h) if xm else ""
+    if theme in EXTRA_THEMES:
+        css_x, deco_fn, logo_x = EXTRA_THEMES[theme]
+        extra = css_x; deco = deco_fn(w, h); inner = inner.replace(LOGO, logo_x)
     if xm:
         b1, b2, b3 = XMAS_BG[theme]; style += f";--b1:{b1};--b2:{b2};--b3:{b3}"
         inner = inner.replace(LOGO, LOGO_GOLD)
