@@ -20,6 +20,10 @@ FONTS = (ff("Serif", "cormorant-garamond/files/cormorant-garamond-latin-600-norm
          + ff("Sans", "lato/files/lato-latin-400-normal.woff2") + ff("Sans", "lato/files/lato-latin-700-normal.woff2", 700))
 LOGO = (T / "assets/ks_logo.png").as_uri()
 HIDE = ".reveal{visibility:hidden}" if os.environ.get("HIDE_BODY") else ""
+# REEL_SAFE=1 (reels only, 15 Dec 2026): Instagram covers the top of a reel with its buttons and crops it to 3:4 in the
+# profile grid, which hid the logo. Keep logo + text inside the safe zone (about 290 px top, 350 px bottom of 1920).
+REEL_SAFE = os.environ.get("REEL_SAFE")
+SAFE_CSS = ".wrap{top:290px!important;bottom:350px!important}body{--lw:300px!important;--gap:40px!important}"
 
 CSS = FONTS + """
 *{margin:0;box-sizing:border-box}
@@ -245,7 +249,8 @@ def page(w, h, v, inner, theme=None):
     if xm:
         b1, b2, b3 = XMAS_BG[theme]; style += f";--b1:{b1};--b2:{b2};--b3:{b3}"
         inner = inner.replace(LOGO, LOGO_GOLD)
-    return f"<html><head><meta charset=utf-8><style>{CSS}{extra}{HIDE}</style></head><body style='--w:{w}px;--h:{h}px;{style}'>{deco}<div class=frame></div><div class=wrap>{inner}</div>{FIT_JS}</body></html>"
+    safe = SAFE_CSS if (REEL_SAFE and h == 1920) else ""
+    return f"<html><head><meta charset=utf-8><style>{CSS}{extra}{safe}{HIDE}</style></head><body style='--w:{w}px;--h:{h}px;{style}'>{deco}<div class=frame></div><div class=wrap>{inner}</div>{FIT_JS}</body></html>"
 
 def main(spec, out):
     s = json.loads(pathlib.Path(spec).read_text(encoding="utf-8"))

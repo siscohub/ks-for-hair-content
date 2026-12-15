@@ -28,7 +28,7 @@ TOTAL, FPS = 9.2, 30
 
 if len(imgs) == 2:
     durs, offsets, xd = [3, 7], [2.4], 0.8
-    zooms = ["1+0.0004*on", "1.0+0.0003*on"]
+    zooms = ["1", "1"]                            # no zoom (15 Dec 2026): zooming pushed the KS logo out of Instagram's visible area
 else:
     hold, xd = 1.0, 0.25
     offsets = [hold * (i + 1) for i in range(len(imgs) - 1)]          # 1.0, 2.0, 3.0 ...
