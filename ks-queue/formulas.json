@@ -107,7 +107,8 @@
    "base": "9 (hell)",
    "swatch": "#D8CDBE",
    "photo": null,
-   "posted": false
+   "posted": true,
+   "posted_on": "2026-12-18"
   },
   {
    "name": "Kirschbraun",
